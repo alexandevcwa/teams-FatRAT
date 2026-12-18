@@ -9,7 +9,7 @@ use std::str::FromStr;
 #[command(
     name = "teams-fatrat",
     version,
-    about = "Metasploit-styled keep-awake CLI & Pixel-Art Fat Rat desktop pet (Windows & Linux)"
+    about = "CLI & Pixel-Art Fat Rat desktop pet (Windows & Linux)"
 )]
 pub struct CliArgs {
     /// Immediately deploy the FatRAT payload on startup (equivalent to running 'exploit').

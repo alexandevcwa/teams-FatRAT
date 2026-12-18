@@ -32,7 +32,7 @@ fn main() {
         Arc::clone(&telemetry),
     );
 
-    // Display the Kali Linux Metasploit-style FatRAT banner on launch
+    // Display the FatRAT banner on launch
     BannerRenderer::print_by_index(0, mouse.backend_name(), overlay_ctrl.backend_name());
 
     let orchestrator = SessionOrchestrator::new(config, mouse, sleep, overlay_ctrl, telemetry);

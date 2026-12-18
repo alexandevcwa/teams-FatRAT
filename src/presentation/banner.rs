@@ -56,7 +56,7 @@ const FAT_RAT_ART_PIXEL: &str = r#"
 
 const LOGO_TEAMS_FATRAT: &str = r#"
   ______                           ______      __  ____  ___  ______
- /_  __/___  ____ _____ ___  _____/ ____/___ _/ /_/ __ \/   |/_  __/
+ /_  __/___  ____ _____ ___  ____/ ____/___ _/ /_/ __ \/   |/_  __/
   / / / _ \/ __ `/ __ `__ \/ ___/ /_  / __ `/ __/ /_/ / /| | / /
  / / /  __/ /_/ / / / / / (__  ) __/ / /_/ / /_/ _, _/ ___ |/ /
 /_/  \___/\__,_/_/ /_/ /_/____/_/    \__,_/\__/_/ |_/_/  |_/_/
@@ -84,10 +84,11 @@ impl BannerRenderer {
 
         println!("{}", LOGO_TEAMS_FATRAT.bright_red().bold());
 
-        println!(
-            "       =[ {}                  ]",
-            "teams-fatrat v0.1.0-kali".bright_yellow().bold()
+        let version_banner = format!(
+            "{:<42}",
+            format!("teams-fatrat v{}", env!("CARGO_PKG_VERSION"))
         );
+        println!("       =[ {}]", version_banner.bright_yellow().bold());
         println!(
             "+ -- --=[ {} - {}   ]",
             "3 movement strategies".bright_green(),

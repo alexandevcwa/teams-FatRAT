@@ -4,6 +4,7 @@ use std::sync::Arc;
 
 use owo_colors::OwoColorize;
 use rustyline::completion::{Completer, Pair};
+use rustyline::config::CompletionType;
 use rustyline::error::ReadlineError;
 use rustyline::highlight::Highlighter;
 use rustyline::hint::Hinter;
@@ -14,8 +15,10 @@ use rustyline::{ColorMode, Config, Context, Editor, Helper};
 use crate::application::SessionOrchestrator;
 use crate::presentation::repl::commands::{CommandOutcome, CommandRegistry};
 
-const PLAIN_PROMPT_READY: &str = "fatrat6 payload(desktop/pixel_rat) [ready] > ";
-const PLAIN_PROMPT_ACTIVE: &str = "fatrat6 payload(desktop/pixel_rat) [active] > ";
+/// Single source of truth for prompt identifiers.
+/// Changing these constants automatically updates both cursor width calculation and ANSI coloring.
+const PROMPT_APP_NAME: &str = "fatrat";
+const PROMPT_MODULE_NAME: &str = "cli";
 
 const COMPLETION_CANDIDATES: &[&str] = &[
     "exploit",
@@ -41,7 +44,33 @@ const COMPLETION_CANDIDATES: &[&str] = &[
     "quit",
 ];
 
-/// Rustyline Helper providing Windows/Linux-safe ANSI prompt highlighting and Tab completion.
+/// Builds the plain (zero-ANSI) prompt string used by `rustyline` to compute exact cursor columns
+/// on both Windows (`SetConsoleCursorPosition`) and Linux/Unix (`PosixRenderer`).
+fn build_plain_prompt(is_running: bool) -> String {
+    let state = if is_running { "active" } else { "ready" };
+    format!("{PROMPT_APP_NAME} payload({PROMPT_MODULE_NAME}) [{state}] > ")
+}
+
+/// Colorizes a plain prompt in-place by slicing its exact substrings and wrapping standard CSI SGR
+/// codes (`\x1b[...m`). Because every visible character comes directly from `prompt` itself,
+/// the visible display width is guaranteed to match `prompt` 1:1 on every OS and terminal.
+fn colorize_prompt_in_place(prompt: &str) -> Option<String> {
+    let (app, rest) = prompt.split_once(" payload(")?;
+    let (module, rest) = rest.split_once(") [")?;
+    let (state, suffix) = rest.split_once(']')?;
+
+    let state_color = match state {
+        "active" => "\x1b[92m", // Bright green
+        "ready" => "\x1b[93m",  // Bright yellow
+        _ => "\x1b[0m",
+    };
+
+    Some(format!(
+        "\x1b[1;4m{app}\x1b[0m payload(\x1b[1;91m{module}\x1b[0m) [{state_color}{state}\x1b[0m]{suffix}"
+    ))
+}
+
+/// Rustyline Helper providing cross-platform ANSI prompt highlighting and Tab completion.
 struct FatRatHelper;
 
 impl Helper for FatRatHelper {}
@@ -89,27 +118,14 @@ impl Highlighter for FatRatHelper {
             return Cow::Borrowed(prompt);
         }
 
-        if prompt == PLAIN_PROMPT_ACTIVE {
-            Cow::Owned(format!(
-                "{} payload({}) [{}] > ",
-                "fatrat6".underline().bold(),
-                "desktop/pixel_rat".bright_red().bold(),
-                "active".bright_green()
-            ))
-        } else if prompt == PLAIN_PROMPT_READY {
-            Cow::Owned(format!(
-                "{} payload({}) [{}] > ",
-                "fatrat6".underline().bold(),
-                "desktop/pixel_rat".bright_red().bold(),
-                "ready".bright_yellow()
-            ))
-        } else {
-            Cow::Borrowed(prompt)
+        match colorize_prompt_in_place(prompt) {
+            Some(colored) => Cow::Owned(colored),
+            None => Cow::Borrowed(prompt),
         }
     }
 }
 
-/// Interactive Metasploit-styled console (`fatrat6 payload(desktop/pixel_rat) >`).
+/// Interactive Metasploit-styled console (`fatrat payload(cli) [ready] >`).
 pub struct MetasploitShell {
     registry: CommandRegistry,
     orchestrator: Arc<SessionOrchestrator>,
@@ -123,17 +139,18 @@ impl MetasploitShell {
         }
     }
 
-    fn plain_prompt(&self) -> &'static str {
-        if self.orchestrator.is_running() {
-            PLAIN_PROMPT_ACTIVE
-        } else {
-            PLAIN_PROMPT_READY
-        }
+    fn plain_prompt(&self) -> String {
+        build_plain_prompt(self.orchestrator.is_running())
     }
 
     /// Runs the blocking REPL loop (typically spawned on a dedicated CLI thread).
     pub fn run_blocking(&self) {
-        let config = Config::builder().color_mode(ColorMode::Enabled).build();
+        let config = Config::builder()
+            .color_mode(ColorMode::Enabled)
+            .completion_type(CompletionType::List)
+            .check_cursor_position(true)
+            .build();
+
         match Editor::<FatRatHelper, DefaultHistory>::with_config(config) {
             Ok(mut rl) => {
                 rl.set_helper(Some(FatRatHelper));
@@ -145,10 +162,8 @@ impl MetasploitShell {
 
     fn run_with_rustyline(&self, rl: &mut Editor<FatRatHelper, DefaultHistory>) {
         loop {
-            // Pass plain ASCII prompt to `readline` so Windows SetConsoleCursorPosition calculates
-            // exact visible column width, while `FatRatHelper::highlight_prompt` injects ANSI colors!
             let prompt = self.plain_prompt();
-            match rl.readline(prompt) {
+            match rl.readline(&prompt) {
                 Ok(line) => {
                     let trimmed = line.trim();
                     if !trimmed.is_empty() {
@@ -190,7 +205,7 @@ impl MetasploitShell {
         loop {
             let plain = self.plain_prompt();
             if is_tty {
-                print!("{}", helper.highlight_prompt(plain, true));
+                print!("{}", helper.highlight_prompt(&plain, true));
             } else {
                 print!("{plain}");
             }
@@ -234,18 +249,29 @@ mod tests {
     }
 
     #[test]
-    fn plain_and_highlighted_prompts_preserve_exact_display_width() {
+    fn plain_and_highlighted_prompts_never_desync_for_any_text() {
         let helper = FatRatHelper;
 
-        assert!(!PLAIN_PROMPT_READY.contains('\x1b'));
-        assert!(!PLAIN_PROMPT_ACTIVE.contains('\x1b'));
+        let ready = build_plain_prompt(false);
+        let active = build_plain_prompt(true);
+        let custom = "fatrat6 payload(desktop/pixel_rat) [ready] > ";
 
-        let colored_ready = helper.highlight_prompt(PLAIN_PROMPT_READY, true);
-        let colored_active = helper.highlight_prompt(PLAIN_PROMPT_ACTIVE, true);
+        for plain in [ready.as_str(), active.as_str(), custom] {
+            assert!(!plain.contains('\x1b'));
+            let colored = helper.highlight_prompt(plain, true);
+            assert!(colored.contains('\x1b'));
+            assert_eq!(
+                strip_ansi_sgr(&colored),
+                plain,
+                "Highlighted visible characters must match plain prompt 1:1"
+            );
+        }
 
-        assert!(colored_ready.contains('\x1b'));
-        assert!(colored_active.contains('\x1b'));
-        assert_eq!(strip_ansi_sgr(&colored_ready), PLAIN_PROMPT_READY);
-        assert_eq!(strip_ansi_sgr(&colored_active), PLAIN_PROMPT_ACTIVE);
+        // Non-default prompts (e.g., Ctrl+R reverse-i-search) pass through untouched
+        let search_prompt = "(reverse-i-search)`set': ";
+        assert_eq!(
+            helper.highlight_prompt(search_prompt, false),
+            Cow::Borrowed(search_prompt)
+        );
     }
 }
