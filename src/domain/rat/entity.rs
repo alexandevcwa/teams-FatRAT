@@ -96,7 +96,10 @@ impl RatEntity {
     }
 
     pub fn position_i32(&self) -> (i32, i32) {
-        (self.kinematics.x.round() as i32, self.kinematics.y.round() as i32)
+        (
+            self.kinematics.x.round() as i32,
+            self.kinematics.y.round() as i32,
+        )
     }
 
     pub fn velocity(&self) -> (f32, f32) {
@@ -127,6 +130,9 @@ mod tests {
                 saw_non_walking = true;
             }
         }
-        assert!(saw_non_walking, "Rat should eventually transition to Sniffing or EatingCheese");
+        assert!(
+            saw_non_walking,
+            "Rat should eventually transition to Sniffing or EatingCheese"
+        );
     }
 }

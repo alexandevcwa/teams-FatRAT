@@ -388,6 +388,9 @@ mod tests {
         let (_, _, left_buf) = render_scaled_rat(4, Facing::Left, RatActivity::Walking, 0);
         assert_eq!((w, h), (128, 96));
         assert!(right_buf.iter().any(|&px| px != 0));
-        assert_ne!(right_buf, left_buf, "Horizontal flip must mirror the sprite");
+        assert_ne!(
+            right_buf, left_buf,
+            "Horizontal flip must mirror the sprite"
+        );
     }
 }

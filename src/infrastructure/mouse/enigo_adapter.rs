@@ -44,10 +44,13 @@ impl MouseActuator for EnigoMouseAdapter {
             return Ok(());
         }
 
-        let mut guard = self.inner.lock().map_err(|_| DomainError::ActuatorFailure {
-            backend: self.label.to_string(),
-            message: "mutex poisoned".to_string(),
-        })?;
+        let mut guard = self
+            .inner
+            .lock()
+            .map_err(|_| DomainError::ActuatorFailure {
+                backend: self.label.to_string(),
+                message: "mutex poisoned".to_string(),
+            })?;
 
         if guard.is_none() {
             let instance =

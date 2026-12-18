@@ -116,8 +116,7 @@ impl LinuxPortalAdapter {
             })
             .map_err(|_| "Failed to decode session_handle from Portal".to_string())?;
 
-        let session_handle =
-            OwnedObjectPath::try_from(session_str).map_err(|e| e.to_string())?;
+        let session_handle = OwnedObjectPath::try_from(session_str).map_err(|e| e.to_string())?;
 
         // Step 2: SelectDevices (types = 2 => POINTER)
         let sel_token = Self::next_token("select");
@@ -196,7 +195,12 @@ impl MouseActuator for LinuxPortalAdapter {
             portal
                 .call_noreply(
                     "NotifyPointerMotion",
-                    &(&sess.session_handle, empty_opts, delta.dx as f64, delta.dy as f64),
+                    &(
+                        &sess.session_handle,
+                        empty_opts,
+                        delta.dx as f64,
+                        delta.dy as f64,
+                    ),
                 )
                 .map_err(|e| DomainError::ActuatorFailure {
                     backend: "Wayland Portal".to_string(),

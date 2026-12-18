@@ -306,13 +306,7 @@ mod tests {
             ..AppConfig::default()
         };
 
-        let orch = SessionOrchestrator::new(
-            cfg,
-            mouse.clone(),
-            sleep,
-            overlay.clone(),
-            telemetry,
-        );
+        let orch = SessionOrchestrator::new(cfg, mouse.clone(), sleep, overlay.clone(), telemetry);
 
         orch.start().unwrap();
         thread::sleep(Duration::from_millis(80));

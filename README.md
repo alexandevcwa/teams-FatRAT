@@ -51,3 +51,26 @@ cargo run --release -- --run --no-shell --strategy sync --interval 10
 - **Patrón State**: `WalkingState`, `SniffingState`, `EatingCheeseState`.
 - **Patrón Command**: `CommandRegistry` y objetos `CliCommand` desacoplados para la consola interactiva.
 - **Patrones Abstract Factory + Adapter + Chain of Responsibility**: `PlatformFactory` y `FallbackMouseActuator`.
+
+## CI/CD y Publicación en GitHub (GitHub Actions)
+
+El proyecto cuenta con dos pipelines automatizados en `.github/workflows/`:
+
+1. **Integración Continua (`.github/workflows/ci.yml`)**:
+   - Se ejecuta en cada `push` o `pull_request` hacia `trunk` / `main`.
+   - Valida formato (`cargo fmt --check`), linter estricto (`cargo clippy -- -D warnings`), suite de tests (`cargo test`) y compilación `--release` en matriz **Linux (`ubuntu-latest`)** y **Windows (`windows-latest`)**.
+2. **Compilación y Publicación de Releases (`.github/workflows/release.yml`)**:
+   - Se dispara automáticamente al publicar un tag `v*` (o manualmente desde la pestaña *Actions* con `workflow_dispatch`).
+   - Compila binarios optimizados (`lto = "thin"`, `strip = true`), empaqueta `.tar.gz` (Linux) y `.zip` + `.exe` (Windows), genera `SHA256SUMS.txt` y crea el **GitHub Release** con notas automáticas.
+
+### Cómo publicar una nueva versión en GitHub
+
+```bash
+git add .
+git commit -m "feat: release teams-fatrat v0.1.0"
+git push origin trunk
+
+# Crear y subir el tag para disparar la publicación del Release
+git tag v0.1.0
+git push origin v0.1.0
+```

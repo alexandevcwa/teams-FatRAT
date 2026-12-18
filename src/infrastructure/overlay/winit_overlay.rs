@@ -30,14 +30,19 @@ impl OverlayController for WinitOverlayController {
     }
 
     fn dispatch(&self, cmd: OverlayCommand) -> DomainResult<()> {
-        let guard = self.proxy.lock().map_err(|_| DomainError::ActuatorFailure {
-            backend: self.label.to_string(),
-            message: "EventLoopProxy mutex poisoned".to_string(),
-        })?;
-        guard.send_event(cmd).map_err(|_| DomainError::ActuatorFailure {
-            backend: self.label.to_string(),
-            message: "Overlay event loop already closed".to_string(),
-        })
+        let guard = self
+            .proxy
+            .lock()
+            .map_err(|_| DomainError::ActuatorFailure {
+                backend: self.label.to_string(),
+                message: "EventLoopProxy mutex poisoned".to_string(),
+            })?;
+        guard
+            .send_event(cmd)
+            .map_err(|_| DomainError::ActuatorFailure {
+                backend: self.label.to_string(),
+                message: "Overlay event loop already closed".to_string(),
+            })
     }
 }
 
@@ -348,9 +353,10 @@ impl ApplicationHandler<OverlayCommand> for WinitPetApp {
                 if self.fullscreen_canvas_mode && new_size.width > 0 && new_size.height > 0 {
                     if let Some(ws) = self.window_state.as_mut() {
                         ws.canvas_size = (new_size.width, new_size.height);
-                        if let (Some(w), Some(h)) =
-                            (NonZeroU32::new(new_size.width), NonZeroU32::new(new_size.height))
-                        {
+                        if let (Some(w), Some(h)) = (
+                            NonZeroU32::new(new_size.width),
+                            NonZeroU32::new(new_size.height),
+                        ) {
                             let _ = ws.surface.resize(w, h);
                         }
                         self.prev_draw_pos = None;

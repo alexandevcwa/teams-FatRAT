@@ -70,7 +70,10 @@ fn main() {
                 }
             }
             Err(err) => {
-                eprintln!("{} Failed to start payload: {err}", "[-]".bright_red().bold());
+                eprintln!(
+                    "{} Failed to start payload: {err}",
+                    "[-]".bright_red().bold()
+                );
             }
         }
     }

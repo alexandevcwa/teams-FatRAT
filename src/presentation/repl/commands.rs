@@ -146,7 +146,10 @@ impl CliCommand for ExploitCommand {
                 }
             }
             Err(err) => {
-                println!("{} Failed to start payload: {err}", "[-]".bright_red().bold());
+                println!(
+                    "{} Failed to start payload: {err}",
+                    "[-]".bright_red().bold()
+                );
             }
         }
         CommandOutcome::Continue
@@ -180,7 +183,10 @@ impl CliCommand for StopCommand {
                 "{} FatRAT session stopped and OS sleep lock released.",
                 "[*]".bright_blue().bold()
             ),
-            Err(err) => println!("{} Error stopping session: {err}", "[-]".bright_red().bold()),
+            Err(err) => println!(
+                "{} Error stopping session: {err}",
+                "[-]".bright_red().bold()
+            ),
         }
         CommandOutcome::Continue
     }
@@ -201,7 +207,11 @@ impl CliCommand for ShowCommand {
         "Display configurable payload options (Metasploit table)"
     }
     fn execute(&self, args: &[&str], orch: &Arc<SessionOrchestrator>) -> CommandOutcome {
-        let sub = args.first().copied().unwrap_or("options").to_ascii_lowercase();
+        let sub = args
+            .first()
+            .copied()
+            .unwrap_or("options")
+            .to_ascii_lowercase();
         if sub == "strategies" {
             println!("\nPayload Movement Strategies");
             println!("===========================\n");
@@ -314,14 +324,21 @@ impl CliCommand for StatusCommand {
             "IDLE (STOPPED)".bright_yellow().bold().to_string()
         };
 
-        println!("\n{}", "FatRAT Runtime Telemetry".bright_white().bold().underline());
+        println!(
+            "\n{}",
+            "FatRAT Runtime Telemetry".bright_white().bold().underline()
+        );
         println!("  Session State   : {state_badge}");
         println!("  Uptime          : {}s", snap.uptime_secs);
         println!("  Mouse Backend   : {}", snap.mouse_backend.bright_cyan());
         println!("  Overlay Backend : {}", snap.overlay_backend.bright_cyan());
         println!(
             "  Sleep Lock      : {} ({})",
-            if snap.sleep_inhibited { "LOCKED" } else { "RELEASED" },
+            if snap.sleep_inhibited {
+                "LOCKED"
+            } else {
+                "RELEASED"
+            },
             snap.sleep_backend
         );
         println!(
@@ -416,7 +433,9 @@ mod tests {
     use crate::application::SharedTelemetry;
     use crate::domain::config::AppConfig;
     use crate::domain::errors::DomainResult;
-    use crate::domain::ports::{MouseActuator, MouseDelta, OverlayCommand, OverlayController, SleepInhibitor};
+    use crate::domain::ports::{
+        MouseActuator, MouseDelta, OverlayCommand, OverlayController, SleepInhibitor,
+    };
 
     struct DummyMouse;
     impl MouseActuator for DummyMouse {
@@ -463,7 +482,10 @@ mod tests {
         );
         let reg = CommandRegistry::with_defaults();
 
-        assert_eq!(reg.dispatch("set STRATEGY sync", &orch), CommandOutcome::Continue);
+        assert_eq!(
+            reg.dispatch("set STRATEGY sync", &orch),
+            CommandOutcome::Continue
+        );
         assert_eq!(orch.config_snapshot().strategy.as_str(), "sync");
 
         assert_eq!(reg.dispatch("exploit", &orch), CommandOutcome::Continue);

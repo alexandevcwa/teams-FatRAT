@@ -21,3 +21,10 @@ evdev = "0.12"
 zbus = "5.5"
 smithay-client-toolkit = "0.19"
 wayland-client = "0.31"
+
+[profile.release]
+strip = true
+lto = "thin"
+codegen-units = 1
+opt-level = 3
+

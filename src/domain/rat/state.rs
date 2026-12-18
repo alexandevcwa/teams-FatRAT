@@ -194,7 +194,9 @@ impl RatBehaviorState for SniffingState {
         }
 
         if self.remaining_secs <= 0.0 {
-            Some(Box::new(WalkingState::new_random_target(kinematics, bounds)))
+            Some(Box::new(WalkingState::new_random_target(
+                kinematics, bounds,
+            )))
         } else {
             None
         }
@@ -251,7 +253,9 @@ impl RatBehaviorState for EatingCheeseState {
         }
 
         if self.remaining_secs <= 0.0 {
-            Some(Box::new(WalkingState::new_random_target(kinematics, bounds)))
+            Some(Box::new(WalkingState::new_random_target(
+                kinematics, bounds,
+            )))
         } else {
             None
         }

@@ -81,10 +81,11 @@ impl MouseActuator for LinuxUinputAdapter {
                 InputEvent::new(EventType::RELATIVE, RelativeAxisType::REL_X.0, delta.dx),
                 InputEvent::new(EventType::RELATIVE, RelativeAxisType::REL_Y.0, delta.dy),
             ];
-            dev.emit(&events).map_err(|err| DomainError::ActuatorFailure {
-                backend: "Linux uinput".to_string(),
-                message: err.to_string(),
-            })?;
+            dev.emit(&events)
+                .map_err(|err| DomainError::ActuatorFailure {
+                    backend: "Linux uinput".to_string(),
+                    message: err.to_string(),
+                })?;
         }
 
         Ok(())
